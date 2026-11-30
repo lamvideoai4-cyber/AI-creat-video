@@ -1,0 +1,86 @@
+name: 'Giai đoạn 1 · CIT + Remotion'
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/phase1.yml', 'index.tsx', 'scenes.json', 'start_cit.py', 'generate_sample.py', 'run_sample.sh', 'verify_output.py']
+permissions:
+  contents: read
+concurrency:
+  group: phase1-render
+  cancel-in-progress: false
+jobs:
+  sample:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start measurement
+        run: |
+          mkdir -p out
+          date +%s > out/job-start.txt
+          df -h > out/disk-before.txt
+          lscpu > out/cpu.txt
+      - name: CIT Voice Studio 1.0.7 pinned source
+        uses: actions/checkout@v4
+        with:
+          repository: Cuongyd196/cit-voice-studio
+          ref: 02cdf0616226872a50f6a5cda63ee17de0ca7ea2
+          path: vendor/cit
+          persist-credentials: false
+      - name: Remotion template pinned source
+        uses: actions/checkout@v4
+        with:
+          repository: Cuongyd196/remotion-cuongit-template
+          ref: 206b4b73ba6b04fab802ad8a2ee1381461bd0892
+          path: vendor/remotion
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - name: Install media tools
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg libsndfile1
+      - name: Install frozen CIT CPU dependencies
+        working-directory: vendor/cit
+        run: uv sync --frozen --python 3.12
+      - name: Install locked Remotion dependencies
+        working-directory: vendor/remotion
+        run: npm ci --no-audit --no-fund
+      - name: Generate Vietnamese speech and render MP4
+        run: |
+          git -C vendor/cit rev-parse HEAD > out/cit-sha.txt
+          git -C vendor/remotion rev-parse HEAD > out/remotion-sha.txt
+          bash run_sample.sh
+      - name: Record job time and result
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, time, os
+          from pathlib import Path
+          p = Path('out/metrics.json')
+          d = json.loads(p.read_text()) if p.exists() else {}
+          d['job_seconds_including_install'] = round(time.time()-int(Path('out/job-start.txt').read_text()), 2)
+          p.write_text(json.dumps(d, ensure_ascii=False, indent=2))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write('## CIT + Remotion: kết quả thử nghiệm\n\n```json\n'+json.dumps(d, ensure_ascii=False, indent=2)+'\n```\n\nTải video trong artifact bên dưới. Tự dọn sau khoảng 12 giờ.\n')
+          PY
+      - name: Upload video subtitles and measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/sample.mp4
+            out/sample.srt
+            out/thumbnail.png
+            out/metrics.json
+            out/ffprobe.json
+            out/audio-check.txt
+            out/health.json
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
