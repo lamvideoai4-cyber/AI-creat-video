@@ -15,7 +15,6 @@ on:
         description: 'Nguồn đối chiếu bổ sung, tùy chọn; xóa khi đổi chủ đề'
         required: false
         type: string
-        default: 'https://xaydungchinhsach.chinhphu.vn/nghi-dinh-so-399-2026-nd-cp-quy-dinh-muc-luong-toi-thieu-tu-01-01-2027-11926110315241276.htm'
       mode:
         description: 'draft: chỉ tạo kịch bản; render: tạo cả video'
         type: choice
@@ -25,9 +24,6 @@ on:
         description: 'JSON kịch bản đã sửa (tùy chọn); bỏ trống để AI tự viết'
         required: false
         type: string
-  push:
-    branches: [main]
-    paths: ['.github/workflows/phase2.yml']
 permissions:
   contents: read
 concurrency:
@@ -39,9 +35,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      INPUT_SOURCE_URL: ${{ github.event_name == 'push' && 'https://eva.vn/tin-tuc/bang-luong-moi-nhat-cua-nguoi-lao-dong-sap-ap-dung-tu-1-1-2027-c73a690562.html' || inputs.source_url }}
+      INPUT_SOURCE_URL: ${{ inputs.source_url }}
       INPUT_TEXT: ${{ inputs.text }}
-      INPUT_VERIFICATION_URL: ${{ github.event_name == 'push' && 'https://xaydungchinhsach.chinhphu.vn/nghi-dinh-so-399-2026-nd-cp-quy-dinh-muc-luong-toi-thieu-tu-01-01-2027-11926110315241276.htm' || inputs.verification_url }}
+      INPUT_VERIFICATION_URL: ${{ inputs.verification_url }}
       INPUT_REVIEWED_JSON: ${{ inputs.reviewed_json }}
       SCENES_FILE: out/storyboard.json
       OUTPUT_STEM: video
@@ -58,6 +54,8 @@ jobs:
           python-version: '3.12'
       - name: Install content tools
         run: python -m pip install -r requirements-content.txt
+      - name: Test content extraction and validation
+        run: python -m unittest -v test_content.py
       - name: Install local CPU AI (no paid API)
         if: inputs.reviewed_json == ''
         run: python install_local_ai.py
