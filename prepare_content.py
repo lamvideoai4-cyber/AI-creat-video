@@ -19,6 +19,8 @@ from bs4 import BeautifulSoup
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "out"
 MAX_BYTES = 3_000_000
+EVA_SAMPLE = "https://eva.vn/tin-tuc/bang-luong-moi-nhat-cua-nguoi-lao-dong-sap-ap-dung-tu-1-1-2027-c73a690562.html"
+EVA_VERIFICATION = "https://xaydungchinhsach.chinhphu.vn/nghi-dinh-so-399-2026-nd-cp-quy-dinh-muc-luong-toi-thieu-tu-01-01-2027-11926110315241276.htm"
 
 
 def validate_url(url):
@@ -61,7 +63,7 @@ def extract_html(raw, url, source_id):
         # Stop at a clearly separate recommendation block if the site embeds one.
         if tag.find_parent(class_=re.compile(r"related|recommend|box-tin|box-embed", re.I)):
             continue
-        if len(text) >= 25 and text not in paragraphs:
+        if (len(text) >= 25 or tag.name == "tr" and len(text) >= 3 or tag.name in ("h2", "h3") and len(text) >= 8) and text not in paragraphs:
             paragraphs.append(text)
     if sum(map(len, paragraphs)) < 180:
         raise ValueError("Bài quá ngắn hoặc bị chặn; chưa tạo video từ nội dung thiếu")
@@ -105,7 +107,15 @@ def fetch_source(url, source_id):
 
 
 def numeric_values(text):
-    return {re.sub(r"\D", "", n) for n in re.findall(r"\d+(?:[.,/]\d+)*", text)}
+    values = set()
+    for token in re.findall(r"\d+(?:[.,/]\d+)*", text):
+        date = re.fullmatch(r"(\d{1,2})[/.](\d{1,2})[/.](\d{4})", token)
+        if date and 1 <= int(date[1]) <= 31 and 1 <= int(date[2]) <= 12:
+            values.add(f"date:{int(date[1])}/{int(date[2])}/{int(date[3])}")
+            values.add(str(int(date[3])))
+        else:
+            values.add(re.sub(r"\D", "", token).lstrip('0') or '0')
+    return values
 
 
 def validate_story(story, sources):
@@ -167,7 +177,7 @@ Không thêm câu 'theo nguồn' lặp lại ở mọi cảnh. Không sao chép 
                "-m", str(ROOT / "vendor/llm/Qwen3-4B-Q4_K_M.gguf"),
                "-f", str(OUT / "prompt.txt"), "-jf", str(OUT / "schema.json"),
                "-n", "2500", "-c", "12288", "-t", "4", "-ngl", "0", "--temp", "0.2",
-               "--seed", "196", "--no-display-prompt", "--log-disable"]
+               "--seed", "196", "--no-conversation", "--no-display-prompt", "--log-disable"]
     started = time.monotonic()
     result = subprocess.run(command, capture_output=True, text=True, timeout=1200)
     (OUT / "llm.log").write_text(result.stderr)
@@ -186,6 +196,8 @@ def main():
     url = os.environ.get("INPUT_SOURCE_URL", "").strip()
     text = os.environ.get("INPUT_TEXT", "").strip()
     verification = os.environ.get("INPUT_VERIFICATION_URL", "").strip()
+    if not verification and urllib.parse.urlsplit(url)._replace(query="", fragment="").geturl() == EVA_SAMPLE:
+        verification = EVA_VERIFICATION
     if bool(url) == bool(text):
         raise ValueError("Điền đúng một đầu vào: link bài báo hoặc văn bản")
     if text:

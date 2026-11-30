@@ -1,9 +1,14 @@
 # AI Video Studio · Gia Minh
 
-Giai đoạn 1: kiểm chứng tạo video tiếng Việt **hoàn toàn trên GitHub Actions**,
-không dùng máy cong. Bản này nhận kịch bản mẫu cố định, chưa có web nhập URL.
+Tạo video tiếng Việt **hoàn toàn trên GitHub Actions**, không dùng máy cong.
 
-## Chạy thử
+- **Giai đoạn 2:** nhận link bài báo, link repo GitHub công khai hoặc văn bản;
+  AI Qwen chạy CPU viết bản tóm tắt, CIT đọc giọng Hải Đăng, Remotion xuất MP4.
+  Có chế độ chỉ tạo kịch bản để xem trước. Xem [PHASE2.md](PHASE2.md).
+- **Giai đoạn 1:** bài kiểm tra bằng kịch bản mẫu cố định, đã chạy thành công.
+- Chưa có giao diện web riêng; hiện dùng form Run workflow trên GitHub.
+
+## Chạy lại bài thử giai đoạn 1
 
 1. Mở **Actions → Giai đoạn 1 · CIT + Remotion → Run workflow** trên nhánh `main`.
 2. Chờ job `sample` hoàn thành. Chỉ chủ repo được chạy bộ thử nghiệm.
@@ -17,7 +22,7 @@ Không tự đổi sang giọng khác khi lỗi. Không cần API key ở giai �
 ## Thời hạn file
 
 Video, phụ đề, ảnh bìa và số đo chỉ lưu dưới dạng artifact, không commit vào Git.
-Workflow dọn mỗi 15 phút xóa artifact `phase1-*` đủ 12 giờ kể từ khi được tải lên.
+Workflow dọn mỗi 15 phút xóa artifact `phase1-*` và `phase2-*` đủ 12 giờ kể từ khi được tải lên.
 Lịch GitHub có thể trễ; đây không phải cam kết xóa chính xác từng phút.
 Thời hạn artifact 1 ngày là lớp dự phòng nếu lịch dọn lỗi.
 Repo công khai nên người có quyền đọc repo và đăng nhập GitHub có thể tải artifact.
@@ -63,5 +68,5 @@ rồi chạy `bash run_sample.sh` từ gốc dự án.
 - Đọc [PHASE1-RESULTS.md](PHASE1-RESULTS.md) để xem số đo, phạm vi và giới hạn.
 
 [Trang kết quả / tải artifact](https://github.com/lamvideoai4-cyber/AI-creat-video/actions/runs/46500030929).
-Sau khi artifact hết hạn, có thể chạy lại workflow để tạo bản mới. Chưa có trang web nhập URL ở giai đoạn này.
+Sau khi artifact hết hạn, có thể chạy lại workflow để tạo bản mới. Giai đoạn 2 đã có form nhập URL trong GitHub Actions; trang web riêng thuộc giai đoạn 3.
 
