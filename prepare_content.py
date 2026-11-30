@@ -177,7 +177,7 @@ Không thêm câu 'theo nguồn' lặp lại ở mọi cảnh. Không sao chép 
                "-m", str(ROOT / "vendor/llm/Qwen3-4B-Q4_K_M.gguf"),
                "-f", str(OUT / "prompt.txt"), "-jf", str(OUT / "schema.json"),
                "-n", "2500", "-c", "12288", "-t", "4", "-ngl", "0", "--temp", "0.2",
-               "--seed", "196", "--no-conversation", "--no-display-prompt", "--log-disable"]
+               "--seed", "196", "--no-conversation", "--no-display-prompt", "--simple-io"]
     started = time.monotonic()
     result = subprocess.run(command, capture_output=True, text=True, timeout=1200)
     (OUT / "llm.log").write_text(result.stderr)
