@@ -11,7 +11,6 @@ on:
         description: 'Link bài báo HTTPS (để trống nếu dán văn bản)'
         required: false
         type: string
-        default: 'https://eva.vn/tin-tuc/bang-luong-moi-nhat-cua-nguoi-lao-dong-sap-ap-dung-tu-1-1-2027-c73a690562.html'
       text:
         description: 'Văn bản thay URL (xóa source_url khi dùng)'
         required: false
