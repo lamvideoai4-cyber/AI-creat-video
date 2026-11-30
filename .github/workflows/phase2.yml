@@ -42,7 +42,7 @@ jobs:
       SCENES_FILE: out/storyboard.json
       OUTPUT_STEM: video
       VIDEO_ENTRY: video.tsx
-      MAX_VIDEO_SECONDS: '75'
+      MAX_VIDEO_SECONDS: '120'
     steps:
       - uses: actions/checkout@v4
         with:
