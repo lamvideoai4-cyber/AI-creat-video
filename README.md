@@ -54,6 +54,14 @@ rồi chạy `bash run_sample.sh` từ gốc dự án.
 
 ## Trạng thái
 
-Bộ chạy thử đã chuẩn bị. Chỉ xác nhận đạt giai đoạn 1 sau khi có workflow trên
-GitHub thành công, tải artifact về kiểm tra và ghi kết quả thực tế.
+**ĐẠT giai đoạn 1**, chạy thành công trên GitHub Actions ngày 01/12/2026 (giờ Việt Nam).
+
+- Video: 35 giây, 1080×1920, 30 fps, H.264/AAC, 6 cảnh, giọng Hải Đăng/d3 CPU.
+- Lần chạy đầu: 2 phút 29 giây theo giao diện GitHub; MP4 khoảng 2,17 MB.
+- Tải artifact về, xác minh SHA-256, giải mã toàn bộ MP4 và kiểm tra ảnh của cả 6 cảnh.
+- Tác vụ dọn file đã chạy thử thành công; bộ lọc tuổi/prefix đã kiểm tra bằng dữ liệu giả lập.
+- Đọc [PHASE1-RESULTS.md](PHASE1-RESULTS.md) để xem số đo, phạm vi và giới hạn.
+
+[Trang kết quả / tải artifact](https://github.com/lamvideoai4-cyber/AI-creat-video/actions/runs/46500030929).
+Sau khi artifact hết hạn, có thể chạy lại workflow để tạo bản mới. Chưa có trang web nhập URL ở giai đoạn này.
 
