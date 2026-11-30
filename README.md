@@ -6,7 +6,9 @@ Tạo video tiếng Việt **hoàn toàn trên GitHub Actions**, không dùng m�
   AI Qwen chạy CPU viết bản tóm tắt, CIT đọc giọng Hải Đăng, Remotion xuất MP4.
   Có chế độ chỉ tạo kịch bản để xem trước. Xem [PHASE2.md](PHASE2.md).
 - **Giai đoạn 1:** bài kiểm tra bằng kịch bản mẫu cố định, đã chạy thành công.
-- Chưa có giao diện web riêng; hiện dùng form Run workflow trên GitHub.
+- **Giai đoạn 3:** đã có giao diện web riêng: [Video Studio](https://gia-minh-video-studio.wirylodge16.chatgpt.site).
+  Xem [PHASE3.md](PHASE3.md), kết nối GitHub trên trang trước khi dùng.
+  Mã nguồn trang đóng gói trong `video-studio-web-source.zip`.
 
 ## Chạy lại bài thử giai đoạn 1
 
@@ -78,5 +80,5 @@ kiểm tra nội dung tin quy định/lương.
 - Đọc [PHASE1-RESULTS.md](PHASE1-RESULTS.md) để xem số đo, phạm vi và giới hạn.
 
 [Trang kết quả / tải artifact](https://github.com/lamvideoai4-cyber/AI-creat-video/actions/runs/46500030929).
-Sau khi artifact hết hạn, có thể chạy lại workflow để tạo bản mới. Giai đoạn 2 đã có form nhập URL trong GitHub Actions; trang web riêng thuộc giai đoạn 3.
+Sau khi artifact hết hạn, có thể chạy lại workflow để tạo bản mới. Giai đoạn 2 giữ form nhập URL trong GitHub Actions; giai đoạn 3 thêm giao diện web riêng.
 
