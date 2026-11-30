@@ -1,0 +1,21 @@
+name: 'Dọn video đủ 12 giờ'
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: cleanup-artifacts
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete expired generated artifacts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 cleanup_artifacts.py
