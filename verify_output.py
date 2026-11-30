@@ -1,11 +1,12 @@
 """Fail if the downloaded video is missing streams, silent, or the wrong size."""
 import json
+import os
 import subprocess
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
 out = root / "out"
-video = out / "sample.mp4"
+video = out / (os.environ.get("OUTPUT_STEM", "sample") + ".mp4")
 probe = json.loads(subprocess.check_output([
     "ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(video)]))
 streams = probe["streams"]
@@ -14,7 +15,7 @@ audio = next(s for s in streams if s["codec_type"] == "audio")
 assert (visual["width"], visual["height"]) == (1080, 1920), "Sai kích thước video"
 assert visual["codec_name"] == "h264" and audio["codec_name"] == "aac", "Sai codec"
 seconds = float(probe["format"]["duration"])
-assert 30 <= seconds <= 65, f"Thời lượng không đúng: {seconds}"
+assert 30 <= seconds <= int(os.environ.get("MAX_VIDEO_SECONDS", "65")) + 0.1, f"Thời lượng không đúng: {seconds}"
 result = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(video), "-af", "volumedetect",
                          "-vn", "-sn", "-f", "null", "-"], capture_output=True, text=True, check=True)
 assert "mean_volume: -inf" not in result.stderr, "Video không có tiếng"

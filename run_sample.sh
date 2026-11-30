@@ -9,6 +9,8 @@ export PYTHONUNBUFFERED=1
 export OMP_NUM_THREADS=4
 export OPENBLAS_NUM_THREADS=4
 project_root="$PWD"
+stem="${OUTPUT_STEM:-sample}"
+entry="${VIDEO_ENTRY:-index.tsx}"
 started=$(date +%s)
 start_stamp=$(date -u +%FT%TZ)
 python_bin="$CIT_DIR/.venv/bin/python"
@@ -37,11 +39,11 @@ if ! "$python_bin" generate_sample.py; then
   exit 1
 fi
 mkdir -p vendor/remotion/src/Phase1
-cp index.tsx vendor/remotion/src/Phase1/index.tsx
+cp "$entry" vendor/remotion/src/Phase1/index.tsx
 render_started=$(date +%s)
 (
   cd vendor/remotion
-  npx remotion render src/Phase1/index.tsx Phase1 "$project_root/out/sample.mp4" \
+  npx remotion render src/Phase1/index.tsx Phase1 "$project_root/out/$stem.mp4" \
     --props="$project_root/out/props.json" --codec=h264 --audio-codec=aac --crf=23 --concurrency=2
   npx remotion still src/Phase1/index.tsx Phase1 "$project_root/out/thumbnail.png" \
     --props="$project_root/out/props.json" --frame=45

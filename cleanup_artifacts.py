@@ -17,7 +17,7 @@ while True:
         artifacts = json.load(response)["artifacts"]
     for artifact in artifacts:
         created = dt.datetime.fromisoformat(artifact["created_at"].replace("Z", "+00:00"))
-        if artifact["name"].startswith("phase1-") and created <= cutoff:
+        if artifact["name"].startswith(("phase1-", "phase2-")) and created <= cutoff:
             candidates.append(artifact)
     if len(artifacts) < 100:
         break

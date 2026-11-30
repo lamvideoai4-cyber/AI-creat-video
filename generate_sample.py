@@ -49,11 +49,14 @@ def main():
     expected = os.environ.get("CIT_MODEL", "VieNeu-TTS-v3-Turbo d3 (fp32)")
     if expected not in json.dumps(health, ensure_ascii=False):
         raise RuntimeError(f"CIT đang dùng mô hình khác: {health}")
-    scenes = json.loads((ROOT / "scenes.json").read_text())
+    story = json.loads(Path(os.environ.get("SCENES_FILE", str(ROOT / "scenes.json"))).read_text())
+    scenes = story["scenes"] if isinstance(story, dict) else story
+    stem = os.environ.get("OUTPUT_STEM", "sample")
     frames = 0
     subtitles = []
-    metrics = {"voice": VOICE, "model": expected, "fps": FPS,
-               "startup_wait_seconds": round(time.monotonic() - start, 2), "scenes": []}
+    metrics = json.loads((OUT / "content-metrics.json").read_text()) if (OUT / "content-metrics.json").exists() else {}
+    metrics.update({"voice": VOICE, "model": expected, "fps": FPS,
+               "startup_wait_seconds": round(time.monotonic() - start, 2), "scenes": []})
     for i, scene in enumerate(scenes):
         then = time.monotonic()
         body = json.dumps({"text": scene["text"], "voice_id": VOICE, "speed": 1.05,
@@ -95,14 +98,16 @@ def main():
         metrics["scenes"].append({"index": i, "audio_seconds": duration,
                                     "tts_seconds": elapsed, "rtf": round(elapsed / duration, 3)})
         print(f"Cảnh {i+1}/{len(scenes)}: {duration:.2f}s âm thanh, tạo trong {elapsed}s", flush=True)
-    props = {"scenes": scenes, "durationInFrames": frames}
+    props = {"scenes": scenes, "durationInFrames": frames,
+             "sourceLabel": story.get("sourceLabel", "") if isinstance(story, dict) else ""}
     (OUT / "props.json").write_text(json.dumps(props, ensure_ascii=False, indent=2))
-    (OUT / "sample.srt").write_text("\n".join(subtitles), encoding="utf-8")
+    (OUT / f"{stem}.srt").write_text("\n".join(subtitles), encoding="utf-8")
     metrics.update({"duration_seconds": round(frames/FPS, 3),
                     "tts_total_seconds": round(sum(s["tts_seconds"] for s in metrics["scenes"]), 2)})
     (OUT / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2))
-    if not 30 <= frames/FPS <= 65:
-        raise RuntimeError(f"Video mẫu dài {frames/FPS:.1f}s, ngoài mục tiêu 30–65s")
+    limit = int(os.environ.get("MAX_VIDEO_SECONDS", "65"))
+    if not 30 <= frames/FPS <= limit:
+        raise RuntimeError(f"Video dài {frames/FPS:.1f}s, ngoài mục tiêu 30–{limit}s")
 
 
 if __name__ == "__main__":
