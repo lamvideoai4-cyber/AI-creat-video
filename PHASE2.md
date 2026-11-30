@@ -37,10 +37,16 @@ Nếu dùng nguồn khác, cần tạo draft mới vì mã đoạn nguồn sẽ 
 - CIT d3 CPU, giọng Hải Đăng; phụ đề theo mốc câu, các cụm ngắn chia tỷ lệ.
 - Remotion dựng video dọc 1080×1920, 30 fps, H.264/AAC; kiểm tra luồng âm thanh và giải mã.
 
+Video giai đoạn 2 cho phép 30–120 giây; thời lượng tính theo giọng đọc thực tế,
+đặc biệt số tiền và ngày tháng có thể được đọc dài hơn số từ hiển thị.
+
 ## Giới hạn hiện tại
 
 Kiểm tra tự động chưa chứng minh đúng mọi ý nghĩa hay quan hệ giữa số và vùng.
-Cần xem kịch bản/video để đánh giá nội dung, đặc biệt tin pháp luật, lương, sức khỏe.
+Với tin pháp luật, lương và sức khỏe, nên dùng `draft`, kiểm tra ý nghĩa rồi dựng
+bằng `reviewed_json`. Lần thử thực tế đã gặp lỗi AI ghép mức giờ của riêng vùng I
+thành câu khái quát và bỏ điều kiện của quy tắc chọn vùng cao nhất. Vì vậy,
+không xem bước kiểm tra số tự động là chứng nhận nội dung chính xác.
 Không tự bảo đảm lấy được mọi website, bài trả phí hoặc trang chỉ chạy JavaScript.
 Khi thiếu nội dung hoặc không qua kiểm tra, tác vụ dừng và có thể dùng văn bản thay thế.
 

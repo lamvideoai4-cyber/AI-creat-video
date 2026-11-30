@@ -59,6 +59,16 @@ rồi chạy `bash run_sample.sh` từ gốc dự án.
 
 ## Trạng thái
 
+**Giai đoạn 2 đã có bản dùng được với kịch bản được xem lại.** Bài Eva đã tạo
+video 63,3 giây, 6 cảnh, giọng Hải Đăng, khoảng 4,04 MB. Bản AI đầu tiên có lỗi
+ý nghĩa nên đã sửa trước khi dựng bản giao. Chưa coi AI là đủ tin cậy để bỏ qua
+kiểm tra nội dung tin quy định/lương.
+
+- [Video giai đoạn 2 / tải artifact](https://github.com/lamvideoai4-cyber/AI-creat-video/actions/runs/46509327699).
+- [Số đo, kiểm tra và giới hạn giai đoạn 2](PHASE2-RESULTS.md).
+- Thử tự viết AI: 495 giây; dựng lại với kịch bản đã sửa: khoảng 3 phút trên runner thử nghiệm.
+
+
 **ĐẠT giai đoạn 1**, chạy thành công trên GitHub Actions ngày 01/12/2026 (giờ Việt Nam).
 
 - Video: 35 giây, 1080×1920, 30 fps, H.264/AAC, 6 cảnh, giọng Hải Đăng/d3 CPU.
