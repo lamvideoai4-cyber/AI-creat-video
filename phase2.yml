@@ -1,0 +1,127 @@
+name: 'Giai đoạn 2 · Link bài báo thành video'
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: 'Link bài báo HTTPS (để trống nếu dán văn bản)'
+        required: false
+        type: string
+        default: 'https://eva.vn/tin-tuc/bang-luong-moi-nhat-cua-nguoi-lao-dong-sap-ap-dung-tu-1-1-2027-c73a690562.html'
+      text:
+        description: 'Văn bản thay URL (xóa source_url khi dùng)'
+        required: false
+        type: string
+      verification_url:
+        description: 'Nguồn đối chiếu bổ sung, tùy chọn; xóa khi đổi chủ đề'
+        required: false
+        type: string
+        default: 'https://xaydungchinhsach.chinhphu.vn/nghi-dinh-so-399-2026-nd-cp-quy-dinh-muc-luong-toi-thieu-tu-01-01-2027-11926110315241276.htm'
+      mode:
+        description: 'draft: chỉ tạo kịch bản; render: tạo cả video'
+        type: choice
+        options: [render, draft]
+        default: render
+      reviewed_json:
+        description: 'JSON kịch bản đã sửa (tùy chọn); bỏ trống để AI tự viết'
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths: ['.github/workflows/phase2.yml']
+permissions:
+  contents: read
+concurrency:
+  group: phase2-video
+  cancel-in-progress: false
+jobs:
+  article-video:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      INPUT_SOURCE_URL: ${{ github.event_name == 'push' && 'https://eva.vn/tin-tuc/bang-luong-moi-nhat-cua-nguoi-lao-dong-sap-ap-dung-tu-1-1-2027-c73a690562.html' || inputs.source_url }}
+      INPUT_TEXT: ${{ inputs.text }}
+      INPUT_VERIFICATION_URL: ${{ github.event_name == 'push' && 'https://xaydungchinhsach.chinhphu.vn/nghi-dinh-so-399-2026-nd-cp-quy-dinh-muc-luong-toi-thieu-tu-01-01-2027-11926110315241276.htm' || inputs.verification_url }}
+      INPUT_REVIEWED_JSON: ${{ inputs.reviewed_json }}
+      SCENES_FILE: out/storyboard.json
+      OUTPUT_STEM: video
+      VIDEO_ENTRY: video.tsx
+      MAX_VIDEO_SECONDS: '75'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start measurement
+        run: mkdir -p out && date +%s > out/job-start.txt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install content tools
+        run: python -m pip install -r requirements-content.txt
+      - name: Install local CPU AI (no paid API)
+        if: inputs.reviewed_json == ''
+        run: python install_local_ai.py
+      - name: Fetch article and write source-grounded storyboard
+        run: python prepare_content.py
+      - name: CIT Voice Studio pinned source
+        if: inputs.mode != 'draft'
+        uses: actions/checkout@v4
+        with:
+          repository: Cuongyd196/cit-voice-studio
+          ref: 02cdf0616226872a50f6a5cda63ee17de0ca7ea2
+          path: vendor/cit
+          persist-credentials: false
+      - name: Remotion template pinned source
+        if: inputs.mode != 'draft'
+        uses: actions/checkout@v4
+        with:
+          repository: Cuongyd196/remotion-cuongit-template
+          ref: 206b4b73ba6b04fab802ad8a2ee1381461bd0892
+          path: vendor/remotion
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: inputs.mode != 'draft'
+        with:
+          node-version: '22'
+      - uses: astral-sh/setup-uv@v6
+        if: inputs.mode != 'draft'
+        with:
+          python-version: '3.12'
+      - name: Install media tools
+        if: inputs.mode != 'draft'
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg libsndfile1
+      - name: Install CIT CPU
+        if: inputs.mode != 'draft'
+        working-directory: vendor/cit
+        run: uv sync --frozen --python 3.12
+      - name: Install Remotion
+        if: inputs.mode != 'draft'
+        working-directory: vendor/remotion
+        run: npm ci --no-audit --no-fund
+      - name: Generate speech subtitles and MP4
+        if: inputs.mode != 'draft'
+        run: |
+          git -C vendor/cit rev-parse HEAD > out/cit-sha.txt
+          git -C vendor/remotion rev-parse HEAD > out/remotion-sha.txt
+          bash run_sample.sh
+      - name: Record results
+        if: always()
+        run: python phase2_summary.py
+      - name: Upload results (about 12 hours)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/video.mp4
+            out/video.srt
+            out/thumbnail.png
+            out/storyboard.json
+            out/script.txt
+            out/sources.json
+            out/metrics.json
+            out/ffprobe.json
+            out/audio-check.txt
+            out/draft-raw.txt
+          retention-days: 1
+          compression-level: 0
