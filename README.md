@@ -1,0 +1,59 @@
+# AI Video Studio · Gia Minh
+
+Giai đoạn 1: kiểm chứng tạo video tiếng Việt **hoàn toàn trên GitHub Actions**,
+không dùng máy cong. Bản này nhận kịch bản mẫu cố định, chưa có web nhập URL.
+
+## Chạy thử
+
+1. Mở **Actions → Giai đoạn 1 · CIT + Remotion → Run workflow** trên nhánh `main`.
+2. Chờ job `sample` hoàn thành. Chỉ chủ repo được chạy bộ thử nghiệm.
+3. Mở artifact `phase1-…`, tải ZIP và giải nén lấy `sample.mp4`, `sample.srt`,
+   `thumbnail.png`, `metrics.json`.
+
+Video mục tiêu 30–60 giây, dọc 1080×1920, H.264/AAC, 30 fps, 6 cảnh, giọng
+**Hải Đăng**, mô hình **VieNeu-TTS v3 Turbo d3 FP32 CPU** qua CIT Voice Studio.
+Không tự đổi sang giọng khác khi lỗi. Không cần API key ở giai đoạn này.
+
+## Thời hạn file
+
+Video, phụ đề, ảnh bìa và số đo chỉ lưu dưới dạng artifact, không commit vào Git.
+Workflow dọn mỗi 15 phút xóa artifact `phase1-*` đủ 12 giờ kể từ khi được tải lên.
+Lịch GitHub có thể trễ; đây không phải cam kết xóa chính xác từng phút.
+Thời hạn artifact 1 ngày là lớp dự phòng nếu lịch dọn lỗi.
+Repo công khai nên người có quyền đọc repo và đăng nhập GitHub có thể tải artifact.
+
+## Đo lường và kiểm chứng
+
+- Đo thời gian cài + xử lý, chờ tải/nạp mô hình, tạo tiếng từng cảnh, render + ảnh bìa.
+- Ghi cấu hình CPU, model, voice, SHA nguồn và dung lượng video.
+- Lấy mẫu RAM toàn hệ thống mỗi 5 giây; không coi là RAM riêng của tiến trình CIT.
+- `ffprobe` xác minh codec, kích thước, thời lượng và luồng âm thanh.
+- `ffmpeg` kiểm tra video không im lặng; vẫn cần nghe để đánh giá phát âm và cảm xúc.
+- Phụ đề lấy mốc câu từ CIT; mốc các cụm ngắn chia tỷ lệ, chưa căn chỉnh từng từ.
+- Luồng đầu tiên không dùng model cache để đo khởi động mới; mỗi lần phải tải mô hình.
+
+## Nguồn và giấy phép
+
+- [CIT Voice Studio](https://github.com/Cuongyd196/cit-voice-studio), Apache-2.0,
+  ghim commit `02cdf0616226872a50f6a5cda63ee17de0ca7ea2` (1.0.7).
+- [Remotion Cường IT template](https://github.com/Cuongyd196/remotion-cuongit-template), MIT,
+  ghim commit `206b4b73ba6b04fab802ad8a2ee1381461bd0892`; dùng dependency lock,
+  cấu hình và font sẵn có, kèm composition thử nghiệm riêng.
+- Font Be Vietnam Pro: SIL OFL 1.1, giấy phép trong `public/fonts/OFL.txt` của nguồn.
+- Trọng số VieNeu-TTS d3: Blaze AI; codec và thành phần khác theo thông báo
+  giấy phép của CIT. Giấy phép Remotion áp dụng riêng theo quy mô người sử dụng.
+- Kịch bản và composition mẫu được viết riêng cho dự án này; giọng đọc AI được ghi trên video.
+
+## Chạy cục bộ để chẩn đoán
+
+Cần Linux, Git, Node 22, uv/Python 3.12, ffmpeg, libsndfile1.
+Clone hai repo nguồn đúng SHA như workflow vào `vendor/cit`, `vendor/remotion`;
+chạy `uv sync --frozen --python 3.12` trong CIT và `npm ci` trong Remotion.
+Tạo thư mục `out`, ghi SHA vào `out/cit-sha.txt`, `out/remotion-sha.txt`,
+rồi chạy `bash run_sample.sh` từ gốc dự án.
+
+## Trạng thái
+
+Bộ chạy thử đã chuẩn bị. Chỉ xác nhận đạt giai đoạn 1 sau khi có workflow trên
+GitHub thành công, tải artifact về kiểm tra và ghi kết quả thực tế.
+

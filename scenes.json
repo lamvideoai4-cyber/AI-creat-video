@@ -1,0 +1,8 @@
+[
+  {"title":"Tạo video trên đám mây", "label":"Ý TƯỞNG", "text":"Bạn có thể biến một ý tưởng thành video ngay trên điện thoại, trong khi máy tính ở nhà vẫn đang tắt."},
+  {"title":"Dán nội dung của bạn", "label":"BƯỚC 01", "text":"Trước tiên, bạn chuẩn bị nội dung muốn chia sẻ. Đó có thể là một bài báo, một dự án công nghệ, hoặc kịch bản tự viết."},
+  {"title":"Giọng đọc tiếng Việt", "label":"BƯỚC 02", "text":"Công cụ tạo giọng đọc tiếng Việt từ văn bản. Bản thử nghiệm này sử dụng giọng Hải Đăng và chạy hoàn toàn bằng bộ xử lý thông thường."},
+  {"title":"Hình ảnh và phụ đề", "label":"BƯỚC 03", "text":"Tiếp theo, chương trình ghép lời đọc với hình ảnh chuyển động và phụ đề. Thời lượng mỗi cảnh được tính theo âm thanh thực tế."},
+  {"title":"Tải video về điện thoại", "label":"KẾT QUẢ", "text":"Sau khi hoàn thành, bạn tải video về điện thoại. Bản lưu trên hệ thống sẽ được dọn tự động sau khoảng mười hai giờ."},
+  {"title":"Gia Minh · AI Video Studio", "label":"BẢN THỬ NGHIỆM", "text":"Đây là bước kiểm tra đầu tiên cho hệ thống làm video tự động của Gia Minh. Giọng đọc trong video được tạo bằng trí tuệ nhân tạo."}
+]
