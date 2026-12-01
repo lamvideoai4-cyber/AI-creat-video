@@ -40,7 +40,7 @@ const Video: React.FC<Props> = ({scenes, durationInFrames}) => {
     <style>{`@font-face{font-family:BeVietnam;src:url('${staticFile('fonts/BeVietnamPro-Regular.ttf')}');font-weight:400}
       @font-face{font-family:BeVietnam;src:url('${staticFile('fonts/BeVietnamPro-Bold.ttf')}');font-weight:700}
       @font-face{font-family:BeVietnam;src:url('${staticFile('fonts/BeVietnamPro-Black.ttf')}');font-weight:900}`}</style>
-    <div style={{position:'absolute',left:80,top:110,color:'#a7b9d2',fontSize:25,letterSpacing:3}}>GIA MINH / AI VIDEO STUDIO</div>
+    <div style={{position:'absolute',left:80,top:110,color:'#a7b9d2',fontSize:25,letterSpacing:3}}>shipper Đa Cấp</div>
     {scenes.map((scene, index) => <Sequence key={index} from={scene.from} durationInFrames={scene.frames}>
       <Card scene={scene} index={index}/></Sequence>)}
     <div style={{position:'absolute',left:80,right:80,bottom:170,height:5,background:'#ffffff18'}}>
