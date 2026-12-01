@@ -2,8 +2,10 @@
 
 Tạo video tiếng Việt **hoàn toàn trên GitHub Actions**, không dùng máy cong.
 
+- **Gemini API:** có thể dùng khóa riêng trong GitHub Secret `GEMINI_API_KEY` để viết
+  kịch bản, tự bỏ bước tải/chạy Qwen khi đã có khóa. Xem [GEMINI.md](GEMINI.md).
 - **Giai đoạn 2:** nhận link bài báo, link repo GitHub công khai hoặc văn bản;
-  AI Qwen chạy CPU viết bản tóm tắt, CIT đọc giọng Hải Đăng, Remotion xuất MP4.
+  AI Gemini API (khi có khóa) hoặc Qwen chạy CPU viết bản tóm tắt, CIT đọc giọng Hải Đăng, Remotion xuất MP4.
   Có chế độ chỉ tạo kịch bản để xem trước. Xem [PHASE2.md](PHASE2.md).
 - **Giai đoạn 1:** bài kiểm tra bằng kịch bản mẫu cố định, đã chạy thành công.
 - **Giai đoạn 3:** đã có giao diện web riêng: [Video Studio](https://gia-minh-video-studio.wirylodge16.chatgpt.site).

@@ -15,6 +15,7 @@ import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
+from gemini_content import generate_gemini, resolve_provider
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parent
@@ -169,7 +170,7 @@ def deduplicate_generated_story(story):
     result["scenes"] = unique
     return result, removed
 
-def generate(sources):
+def generate(sources, provider="qwen"):
     source_lines = []
     for source in sources:
         source_lines.append(f"NGUỒN {source['id']}: {source['title']} ({source['host']})")
@@ -196,6 +197,10 @@ Không thêm câu 'theo nguồn' lặp lại ở mọi cảnh. Không sao chép 
         "source_refs": {"type": "array", "items": {"type": "string"}}},
         "required": ["title", "label", "text", "bullets", "rows", "source_refs"]}}}, "required": ["scenes"]}
     (OUT / "schema.json").write_text(json.dumps(schema))
+    if provider == "gemini":
+        story, elapsed, model, usage = generate_gemini(instructions, source_text, schema)
+        (OUT / "draft-raw.txt").write_text(json.dumps(story, ensure_ascii=False))
+        return story, elapsed, model, usage
     command = [str(ROOT / "vendor/llama/llama-b12868/llama-completion"),
                "-m", str(ROOT / "vendor/llm/Qwen3-4B-Q4_K_M.gguf"),
                "-f", str(OUT / "prompt.txt"), "-jf", str(OUT / "schema.json"),
@@ -211,7 +216,7 @@ Không thêm câu 'theo nguồn' lặp lại ở mọi cảnh. Không sao chép 
     if first < 0:
         raise ValueError("AI không trả JSON. Xem log; chưa tạo giọng từ dữ liệu hỏng")
     story, _ = json.JSONDecoder().raw_decode(raw[first:])
-    return story, round(time.monotonic() - started, 2)
+    return story, round(time.monotonic() - started, 2), "Qwen3-4B-Q4_K_M", {}
 
 
 def main():
@@ -237,13 +242,15 @@ def main():
     (OUT / "input-internal.json").write_text(json.dumps(sources, ensure_ascii=False))
     reviewed = os.environ.get("INPUT_REVIEWED_JSON", "").strip()
     if reviewed:
+        model, usage = None, {}
         story, elapsed = json.loads(reviewed), 0
         duplicates_removed = 0
         mode = "user-reviewed"
     else:
-        story, elapsed = generate(sources)
+        provider = resolve_provider()
+        story, elapsed, model, usage = generate(sources, provider)
         story, duplicates_removed = deduplicate_generated_story(story)
-        mode = "local-qwen3-4b"
+        mode = "gemini-api" if provider == "gemini" else "local-qwen3-4b"
     validate_story(story, sources)
     story["sourceLabel"] = "Nguồn: " + " · ".join(s["host"].removeprefix("www.") for s in sources)
     story["sourceTitle"] = sources[0]["title"]
@@ -253,7 +260,7 @@ def main():
                                                 "sources": story["sources"]}, ensure_ascii=False, indent=2))
     (OUT / "script.txt").write_text("\n\n".join(f"{i+1}. {s['title']}\n{s['text']}" for i, s in enumerate(story["scenes"])))
     (OUT / "content-metrics.json").write_text(json.dumps({"input_kind": "url" if url else "text",
-        "script_mode": mode, "duplicates_removed": duplicates_removed, "llm_seconds": elapsed, "llm_model": "Qwen3-4B-Q4_K_M",
+        "script_mode": mode, "duplicates_removed": duplicates_removed, "llm_seconds": elapsed, "llm_model": model, "llm_usage": usage,
         "source_count": len(sources), "script_words": sum(len(s["text"].split()) for s in story["scenes"]),
         "validation": "schema, length, numeric presence and source references; semantic review still needed"}, ensure_ascii=False, indent=2))
     print((OUT / "script.txt").read_text())
