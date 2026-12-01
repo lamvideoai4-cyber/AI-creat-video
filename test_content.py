@@ -3,7 +3,7 @@ import gzip
 import unittest
 from unittest.mock import patch
 
-from prepare_content import extract_html, validate_story, validate_url, deduplicate_generated_story, generate_validated, numeric_values, resolve_template, TEMPLATES
+from prepare_content import extract_html, validate_story, validate_url, deduplicate_generated_story, generate_validated, numeric_values, resolve_template, TEMPLATES, generate
 
 
 class ContentTests(unittest.TestCase):
@@ -41,6 +41,21 @@ class ContentTests(unittest.TestCase):
             resolve_template('repo', 'https://example.com/story')
         with self.assertRaises(ValueError):
             resolve_template('untrusted', '')
+
+    def test_gemini_citations_are_constrained_to_real_source_ids(self):
+        import tempfile
+        from pathlib import Path
+        for refs in ({'S1:P1': 'Nội dung văn bản đã dán.'},
+                     {'S1:P1': 'Đoạn mở đầu.', 'S1:P2': 'Đoạn tiếp theo.'}):
+            sources = [{'id': 'S1', 'title': 'Bản thử', 'host': 'Văn bản', 'paragraphs': refs}]
+            with tempfile.TemporaryDirectory() as directory, \
+                 patch('prepare_content.OUT', Path(directory)), \
+                 patch('prepare_content.generate_gemini', return_value=({'scenes': []}, 0, 'test', {})) as call:
+                generate(sources, 'gemini')
+            field = call.call_args.args[2]['properties']['scenes']['items']['properties']['source_refs']
+            self.assertEqual(field['minItems'], 1)
+            self.assertEqual(field['items']['enum'], list(refs))
+            self.assertNotIn('S1:P23', field['items']['enum'])
 
     def test_missing_article_fails(self):
         with self.assertRaises(ValueError):
