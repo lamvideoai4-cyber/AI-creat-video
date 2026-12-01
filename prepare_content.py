@@ -114,8 +114,11 @@ def numeric_values(text):
         date = re.fullmatch(r"(\d{1,2})[/.](\d{1,2})[/.](\d{4})", token)
         if date and 1 <= int(date[1]) <= 31 and 1 <= int(date[2]) <= 12:
             values.add(f"date:{int(date[1])}/{int(date[2])}/{int(date[3])}")
-            values.add(str(int(date[3])))
+            values.update(str(int(date[i])) for i in (1, 2, 3))
         else:
+            short_date = re.fullmatch(r"(\d{1,2})/(\d{1,2})", token)
+            if short_date and 1 <= int(short_date[1]) <= 31 and 1 <= int(short_date[2]) <= 12:
+                values.update(str(int(short_date[i])) for i in (1, 2))
             values.add(re.sub(r"\D", "", token).lstrip('0') or '0')
     return values
 

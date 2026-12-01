@@ -3,7 +3,7 @@ import gzip
 import unittest
 from unittest.mock import patch
 
-from prepare_content import extract_html, validate_story, validate_url, deduplicate_generated_story, generate_validated
+from prepare_content import extract_html, validate_story, validate_url, deduplicate_generated_story, generate_validated, numeric_values
 
 
 class ContentTests(unittest.TestCase):
@@ -73,6 +73,12 @@ class ContentTests(unittest.TestCase):
         self.assertEqual(usage['totalTokenCount'], 180)
         self.assertEqual(rewrites, 1)
         validate_story(story, [source])
+
+    def test_dates_allow_verbalized_day_and_month_without_accepting_unseen_numbers(self):
+        available = numeric_values('Hà Nội, ngày 1/12; hiệu lực 01/12/2026.')
+        self.assertFalse(numeric_values('ngày 1 tháng 12 năm 2026') - available)
+        self.assertEqual(numeric_values('ngày 2 tháng 12') - available, {'2'})
+        self.assertNotIn('12', numeric_values('lãi suất 1.12%'))
 
     def test_gemini_invalid_rewrite_still_fails_and_api_errors_are_not_replayed(self):
         source = extract_html(self.html, 'https://example.com', 'S1')
