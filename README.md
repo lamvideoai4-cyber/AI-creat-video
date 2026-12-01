@@ -61,6 +61,11 @@ rồi chạy `bash run_sample.sh` từ gốc dự án.
 
 ## Trạng thái
 
+**Giai đoạn 4:** đã kiểm tra video robot người dùng gửi từ web; bổ sung lọc/cảnh báo
+cảnh trùng, xóa/hoàn tác cảnh và thao tác kết nối trên điện thoại.
+Xem [PHASE4.md](PHASE4.md).
+
+
 **Giai đoạn 2 đã có bản dùng được với kịch bản được xem lại.** Bài Eva đã tạo
 video 63,3 giây, 6 cảnh, giọng Hải Đăng, khoảng 4,04 MB. Bản AI đầu tiên có lỗi
 ý nghĩa nên đã sửa trước khi dựng bản giao. Chưa coi AI là đủ tin cậy để bỏ qua

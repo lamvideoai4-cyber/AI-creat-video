@@ -3,7 +3,7 @@ import gzip
 import unittest
 from unittest.mock import patch
 
-from prepare_content import extract_html, validate_story, validate_url
+from prepare_content import extract_html, validate_story, validate_url, deduplicate_generated_story
 
 
 class ContentTests(unittest.TestCase):
@@ -18,6 +18,17 @@ class ContentTests(unittest.TestCase):
         text = ' '.join(source['paragraphs'].values())
         self.assertIn('Vùng I 5.700.000', text)
         self.assertNotIn('injection', text)
+
+    def test_ai_repeated_scene_is_removed_but_different_data_is_kept(self):
+        first = {"title": "Một ý", "text": "Nội dung giống nhau.", "bullets": [], "rows": [], "source_refs": ["S1:P1"]}
+        duplicate = {**first, "title": "Tiêu đề khác", "text": "  NỘI DUNG giống nhau. ", "source_refs": ["S1:P2"]}
+        different = {**first, "rows": [{"label": "Vùng", "value": "Dữ liệu khác"}]}
+        original = {"scenes": [first, duplicate, different]}
+        result, removed = deduplicate_generated_story(original)
+        self.assertEqual(removed, 1)
+        self.assertEqual(len(result["scenes"]), 2)
+        self.assertEqual(result["scenes"][0]["source_refs"], ["S1:P1", "S1:P2"])
+        self.assertEqual(len(original["scenes"]), 3)
 
     def test_missing_article_fails(self):
         with self.assertRaises(ValueError):
