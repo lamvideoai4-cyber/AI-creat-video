@@ -108,8 +108,16 @@ def fetch_source(url, source_id):
         return extract_html(raw, response.url, source_id)
 
 
-def numeric_values(text):
+def numeric_values(text, include_written=False):
     values = set()
+    # Normalize explicit small counts, but do not treat standalone "năm" (year)
+    # or names such as "Ba" as numeric evidence.
+    small = {'không': 0, 'một': 1, 'hai': 2, 'ba': 3, 'bốn': 4,
+             'năm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9, 'mười': 10}
+    units = r'nhóm|trụ cột|lĩnh vực|nội dung|quốc gia|tháng|ngày|giờ|cảnh'
+    for match in re.finditer(r'\b(' + '|'.join(small) + r')\s+(?:' + units + r')\b', text.casefold()):
+        if include_written:
+            values.add(str(small[match[1]]))
     for token in re.findall(r"\d+(?:[.,/]\d+)*", text):
         date = re.fullmatch(r"(\d{1,2})[/.](\d{1,2})[/.](\d{4})", token)
         if date and 1 <= int(date[1]) <= 31 and 1 <= int(date[2]) <= 12:
@@ -126,7 +134,7 @@ def numeric_values(text):
 def validate_story(story, sources):
     paragraphs = {k: v for s in sources for k, v in s["paragraphs"].items()}
     source_text = " ".join(s["title"] + " " + " ".join(s["paragraphs"].values()) for s in sources)
-    available = numeric_values(source_text)
+    available = numeric_values(source_text, include_written=True)
     scenes = story.get("scenes", [])
     if not 4 <= len(scenes) <= 8:
         raise ValueError("Kịch bản phải có 4–8 cảnh")
@@ -140,7 +148,8 @@ def validate_story(story, sources):
                              *[r["label"] + " " + r["value"] for r in scene.get("rows", [])]])
         unknown = numeric_values(content) - available
         if unknown:
-            raise ValueError(f"Số không xuất hiện trong nguồn: {sorted(unknown)}")
+            raise ValueError(f"Số không xuất hiện trong nguồn: {sorted(unknown)}. "
+                             "Giữ nguyên cách viết số/ngày từ nguồn; không tự đếm hoặc quy đổi số.")
         if len(scene.get("rows", [])) > 4 or len(scene.get("bullets", [])) > 3:
             raise ValueError("Quá nhiều hàng hoặc gạch đầu dòng trên một cảnh")
         if any(len(b) > 100 for b in scene.get("bullets", [])):

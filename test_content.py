@@ -80,6 +80,10 @@ class ContentTests(unittest.TestCase):
         self.assertEqual(numeric_values('ngày 2 tháng 12') - available, {'2'})
         self.assertNotIn('12', numeric_values('lãi suất 1.12%'))
 
+    def test_explicit_vietnamese_counts_match_digits_but_year_word_is_not_five(self):
+        self.assertFalse(numeric_values('5 nhóm, 4 trụ cột') - numeric_values('năm nhóm, bốn trụ cột', include_written=True))
+        self.assertNotIn('5', numeric_values('Trong năm 2026', include_written=True))
+
     def test_gemini_invalid_rewrite_still_fails_and_api_errors_are_not_replayed(self):
         source = extract_html(self.html, 'https://example.com', 'S1')
         bad = {'scenes': []}
