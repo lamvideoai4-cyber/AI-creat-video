@@ -99,6 +99,9 @@ def main():
                                     "tts_seconds": elapsed, "rtf": round(elapsed / duration, 3)})
         print(f"Cảnh {i+1}/{len(scenes)}: {duration:.2f}s âm thanh, tạo trong {elapsed}s", flush=True)
     props = {"scenes": scenes, "durationInFrames": frames,
+             "videoTemplate": story.get("videoTemplate", "article") if isinstance(story, dict) else "article",
+             "repo": story.get("repo") if isinstance(story, dict) else None,
+             "sourceTitle": story.get("sourceTitle", "") if isinstance(story, dict) else "",
              "sourceLabel": story.get("sourceLabel", "") if isinstance(story, dict) else ""}
     (OUT / "props.json").write_text(json.dumps(props, ensure_ascii=False, indent=2))
     (OUT / f"{stem}.srt").write_text("\n".join(subtitles), encoding="utf-8")

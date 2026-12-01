@@ -3,7 +3,7 @@ import gzip
 import unittest
 from unittest.mock import patch
 
-from prepare_content import extract_html, validate_story, validate_url, deduplicate_generated_story, generate_validated, numeric_values
+from prepare_content import extract_html, validate_story, validate_url, deduplicate_generated_story, generate_validated, numeric_values, resolve_template, TEMPLATES
 
 
 class ContentTests(unittest.TestCase):
@@ -29,6 +29,18 @@ class ContentTests(unittest.TestCase):
         self.assertEqual(len(result["scenes"]), 2)
         self.assertEqual(result["scenes"][0]["source_refs"], ["S1:P1", "S1:P2"])
         self.assertEqual(len(original["scenes"]), 3)
+
+    def test_template_routing_and_role_counts(self):
+        self.assertEqual(resolve_template('auto', 'https://github.com/Cuongyd196/cit-voice-studio'), 'repo')
+        self.assertEqual(resolve_template('auto', 'https://example.com/story'), 'article')
+        self.assertEqual(resolve_template('auto', ''), 'article')
+        self.assertEqual(resolve_template('article', 'https://github.com/Cuongyd196/cit-voice-studio'), 'article')
+        self.assertEqual(len(TEMPLATES['repo']['roles']), 7)
+        self.assertEqual(len(TEMPLATES['article']['roles']), 6)
+        with self.assertRaises(ValueError):
+            resolve_template('repo', 'https://example.com/story')
+        with self.assertRaises(ValueError):
+            resolve_template('untrusted', '')
 
     def test_missing_article_fails(self):
         with self.assertRaises(ValueError):

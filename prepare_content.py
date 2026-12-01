@@ -79,7 +79,7 @@ def fetch_source(url, source_id):
     validate_url(url)
     parts = urllib.parse.urlsplit(url)
     path = parts.path.strip('/').split('/')
-    if parts.hostname == 'github.com' and len(path) == 2 and all(re.fullmatch(r'[A-Za-z0-9_.-]+', p) for p in path):
+    if parts.hostname in ('github.com', 'www.github.com') and len(path) == 2 and all(re.fullmatch(r'[A-Za-z0-9_.-]+', p) for p in path):
         api = 'https://api.github.com/repos/' + '/'.join(path) + '/readme'
         req = urllib.request.Request(api, headers={'User-Agent': 'GiaMinhVideo/0.2',
                                                    'Accept': 'application/vnd.github.raw+json'})
@@ -92,7 +92,16 @@ def fetch_source(url, source_id):
         paragraphs = [p for p in paragraphs if len(p) >= 25 and not p.startswith('```')]
         if not paragraphs:
             raise ValueError('README không có đủ nội dung')
-        return {'id': source_id, 'url': url, 'title': '/'.join(path), 'host': 'github.com',
+        metadata_url = 'https://api.github.com/repos/' + '/'.join(path)
+        request = urllib.request.Request(metadata_url, headers={'User-Agent': 'GiaMinhVideo/0.3', 'Accept': 'application/vnd.github+json'})
+        with urllib.request.urlopen(request, timeout=45) as response:
+            meta = json.loads(response.read(MAX_BYTES + 1))
+        repo = {'name': meta['name'], 'owner': meta['owner']['login'], 'full_name': meta['full_name'],
+                'description': meta.get('description') or '', 'stars': meta['stargazers_count'],
+                'language': meta.get('language') or '', 'license': (meta.get('license') or {}).get('spdx_id') or 'Chưa khai báo',
+                'archived': bool(meta.get('archived')), 'url': url}
+        paragraphs.insert(0, 'Thông tin GitHub tại thời điểm đọc: ' + json.dumps(repo, ensure_ascii=False))
+        return {'repo': repo, 'id': source_id, 'url': url, 'title': '/'.join(path), 'host': 'github.com',
                 'published': '', 'sha256': hashlib.sha256(raw).hexdigest(),
                 'paragraphs': {f'{source_id}:P{i+1}': p for i,p in enumerate(paragraphs)}}
     opener = urllib.request.build_opener(PublicRedirects())
@@ -106,6 +115,25 @@ def fetch_source(url, source_id):
         if len(raw) > MAX_BYTES:
             raise ValueError("Trang vượt giới hạn 3 MB")
         return extract_html(raw, response.url, source_id)
+
+
+TEMPLATES = {
+    "article": {"name": "Tóm tắt bài viết", "roles": ["hook", "facts", "context", "meaning", "conditions", "outro"],
+                "outline": "6 cảnh: mở đầu thu hút về sự kiện; dữ kiện chính; bối cảnh; ý nghĩa; điều kiện hoặc lưu ý; kết và mời theo dõi Gia Minh."},
+    "repo": {"name": "Giới thiệu repo GitHub", "roles": ["hook", "pain", "intro", "usage", "features", "applications", "outro"],
+             "outline": "7 cảnh: câu hỏi mở đầu; vấn đề thực tế; giới thiệu repo; các bước dùng theo README; tính năng nổi bật; ứng dụng vào công việc và giới hạn; hỏi người xem muốn áp dụng vào việc gì và mời theo dõi Gia Minh. Không hứa đã chạy thử repo. Không tự bịa lệnh cài đặt, nền tảng hay giấy phép."},
+}
+
+
+def resolve_template(choice, url):
+    choice = (choice or "auto").strip().lower()
+    if choice not in ("auto", "article", "repo"):
+        raise ValueError("Kiểu video phải là auto, article hoặc repo")
+    parts = urllib.parse.urlsplit(url)
+    is_repo = parts.hostname in ("github.com", "www.github.com") and len(parts.path.strip("/").split("/")) == 2
+    if choice == "repo" and not is_repo:
+        raise ValueError("Mẫu giới thiệu repo cần link https://github.com/chủ-repo/tên-repo")
+    return ("repo" if is_repo else "article") if choice == "auto" else choice
 
 
 def numeric_values(text, include_written=False):
@@ -183,6 +211,8 @@ def deduplicate_generated_story(story):
     return result, removed
 
 def generate(sources, provider="qwen", feedback=""):
+    template = TEMPLATES[os.environ.get("RESOLVED_VIDEO_TEMPLATE", "article")]
+    count = len(template["roles"])
     source_lines = []
     for source in sources:
         source_lines.append(f"NGUỒN {source['id']}: {source['title']} ({source['host']})")
@@ -195,16 +225,18 @@ Trả đúng JSON theo schema, KHÔNG markdown, KHÔNG suy nghĩ. Đúng 6 cản
 Mỗi cảnh: title tiếng Việt <=55 ký tự, label ngắn, text lời đọc tự nhiên; bullets 0–3 ý ngắn; rows 0–4 hàng {label,value}; source_refs là danh sách mã đoạn nguồn chứng minh cảnh.
 Dùng chữ số đúng nguyên giá trị trong nguồn cho số tiền, ngày và mã văn bản. Giữ nguyên đơn vị, phạm vi, mốc hiệu lực, điều kiện và mức độ chắc chắn.
 Không bịa số, không thêm quyền lợi, không suy luận mọi người đều tăng lương. Nếu chủ đề là lương tối thiểu, phân biệt mức sàn với lương thực nhận, không nhầm lương tháng và lương giờ; lấy số tiền từ bảng văn bản nguồn S2 nếu có.
-Ưu tiên 1 cảnh nêu chủ đề/ngày, 1 cảnh bảng số liệu chính, 1 cảnh thông tin khác, 2 cảnh điều kiện/ý nghĩa, 1 cảnh nhắc kiểm tra nguồn và mời theo dõi. Không hứa quyền lợi ngoài nguồn.
+Tuân theo MẪU BẮT BUỘC ở cuối chỉ dẫn. Không hứa quyền lợi ngoài nguồn.
 rows dùng giá trị ngắn <=30 ký tự; bullets <=80 ký tự. Không dùng tên riêng hay số liệu ngoài nguồn. Mỗi cảnh cần ít nhất một source_refs hợp lệ.
 Mã đoạn như S1:P32 chỉ được đặt trong source_refs, KHÔNG hiển thị trong title, text, bullets hoặc rows. Nếu không cần bảng số liệu, để rows rỗng.
 Không thêm câu 'theo nguồn' lặp lại ở mọi cảnh. Không sao chép nguyên văn quá 10 từ liên tiếp từ bài. /no_think
 """
+    instructions = instructions.replace("Đúng 6 cảnh", f"Đúng {count} cảnh").replace("mỗi cảnh 35–40", "mỗi cảnh 30–35" if count == 7 else "mỗi cảnh 35–40")
+    instructions += "\nMẪU BẮT BUỘC: " + template["outline"] + "\nMỗi cảnh dùng thiết kế riêng theo vai trò, tránh lặp dữ kiện."
     if feedback:
         instructions += "\nBản trước không đạt kiểm tra: " + feedback + "\nViết lại toàn bộ JSON từ nguồn, sửa lỗi này và vẫn giữ đủ các điều kiện trên."
     prompt = f"<|im_start|>system\n{instructions}<|im_end|>\n<|im_start|>user\n{source_text}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
     (OUT / "prompt.txt").write_text(prompt)
-    schema = {"type": "object", "properties": {"scenes": {"type": "array", "minItems": 6, "maxItems": 6,
+    schema = {"type": "object", "properties": {"scenes": {"type": "array", "minItems": count, "maxItems": count,
         "items": {"type": "object", "properties": {"title": {"type": "string"}, "label": {"type": "string"},
         "text": {"type": "string", "maxLength": 240}, "bullets": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
         "rows": {"type": "array", "maxItems": 4, "items": {"type": "object", "properties": {
@@ -258,6 +290,8 @@ def main():
     OUT.mkdir(exist_ok=True)
     url = os.environ.get("INPUT_SOURCE_URL", "").strip()
     text = os.environ.get("INPUT_TEXT", "").strip()
+    template_id = resolve_template(os.environ.get("VIDEO_TEMPLATE", "auto"), url)
+    os.environ["RESOLVED_VIDEO_TEMPLATE"] = template_id
     verification = os.environ.get("INPUT_VERIFICATION_URL", "").strip()
     if not verification and urllib.parse.urlsplit(url)._replace(query="", fragment="").geturl() == EVA_SAMPLE:
         verification = EVA_VERIFICATION
@@ -287,6 +321,11 @@ def main():
         story, elapsed, model, usage, duplicates_removed, rewrites = generate_validated(sources, provider)
         mode = "gemini-api" if provider == "gemini" else "local-qwen3-4b"
     validate_story(story, sources)
+    template = TEMPLATES[template_id]
+    for i, scene in enumerate(story["scenes"]):
+        scene["kind"] = template["roles"][min(i, len(template["roles"])-1)]
+    story["videoTemplate"] = template_id
+    story["repo"] = sources[0].get("repo") if template_id == "repo" else None
     story["sourceLabel"] = "Nguồn: " + " · ".join(s["host"].removeprefix("www.") for s in sources)
     story["sourceTitle"] = sources[0]["title"]
     story["sources"] = [{k: v for k, v in s.items() if k != "paragraphs"} for s in sources]
@@ -295,7 +334,7 @@ def main():
                                                 "sources": story["sources"]}, ensure_ascii=False, indent=2))
     (OUT / "script.txt").write_text("\n\n".join(f"{i+1}. {s['title']}\n{s['text']}" for i, s in enumerate(story["scenes"])))
     (OUT / "content-metrics.json").write_text(json.dumps({"input_kind": "url" if url else "text",
-        "script_mode": mode, "duplicates_removed": duplicates_removed, "validation_rewrites": rewrites, "llm_seconds": elapsed, "llm_model": model, "llm_usage": usage,
+        "video_template": template_id, "template_name": template["name"], "script_mode": mode, "duplicates_removed": duplicates_removed, "validation_rewrites": rewrites, "llm_seconds": elapsed, "llm_model": model, "llm_usage": usage,
         "source_count": len(sources), "script_words": sum(len(s["text"].split()) for s in story["scenes"]),
         "validation": "schema, length, numeric presence and source references; semantic review still needed"}, ensure_ascii=False, indent=2))
     print((OUT / "script.txt").read_text())
