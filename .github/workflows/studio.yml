@@ -24,6 +24,12 @@ on:
         type: choice
         options: [render, draft]
         default: render
+      video_template:
+        description: 'Kiểu video: tự chọn theo link, bài viết hoặc repo GitHub'
+        required: false
+        type: choice
+        options: [auto, article, repo]
+        default: auto
       reviewed_json:
         description: 'JSON kịch bản đã sửa (tùy chọn); bỏ trống để AI tự viết'
         required: false
@@ -43,6 +49,7 @@ jobs:
       INPUT_TEXT: ${{ inputs.text }}
       INPUT_VERIFICATION_URL: ${{ inputs.verification_url }}
       INPUT_REVIEWED_JSON: ${{ inputs.reviewed_json }}
+      VIDEO_TEMPLATE: ${{ inputs.video_template || 'auto' }}
       SCENES_FILE: out/storyboard.json
       OUTPUT_STEM: video
       VIDEO_ENTRY: video.tsx
