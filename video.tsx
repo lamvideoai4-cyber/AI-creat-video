@@ -34,7 +34,7 @@ const SceneCard:React.FC<{scene:Scene;index:number;repo:Repo|null;isRepo:boolean
    </div>:hook||outro?<>
     <div style={{alignSelf:'center',padding:30,borderRadius:36,background:`${accent}10`,opacity:enter}}><Icon kind={outro?'outro':'article'} color={accent}/></div>
     {points.map((p,i)=><div key={i} style={{...shell,textAlign:'center',fontSize:35,lineHeight:1.45,color:i===0?accent:'#d0dced',opacity:reveal(i)}}>{p}</div>)}
-    {outro&&<div style={{textAlign:'center',fontSize:25,color:'#a4b9cf',marginTop:8}}>Theo dõi Gia Minh để khám phá mỗi ngày</div>}
+    {outro&&<div style={{textAlign:'center',fontSize:25,color:'#a4b9cf',marginTop:8}}>Theo dõi shipper Đa Cấp để khám phá mỗi ngày</div>}
    </>:scene.rows?.length?<div style={{...shell,borderColor:`${accent}55`}}>
     {scene.rows.map((r,i)=><div key={i} style={{padding:'23px 0',borderBottom:i<scene.rows!.length-1?'1px solid #ffffff1a':'none',opacity:reveal(i)}}><div style={{fontSize:26,color:'#a9bdd1',marginBottom:9}}>{r.label}</div><div style={{fontSize:r.value.length>24?36:44,fontWeight:900,color:accent,lineHeight:1.3}}>{r.value}</div></div>)}
    </div>:points.map((p,i)=><div key={i} style={{...shell,display:'flex',alignItems:'center',gap:22,opacity:reveal(i),transform:`translateX(${(1-reveal(i))*25}px)`}}>
@@ -52,7 +52,7 @@ const Video:React.FC<Props>=({scenes,durationInFrames,sourceLabel,videoTemplate=
  return <AbsoluteFill style={{background:'radial-gradient(ellipse at 0% 30%,#123f46 0%,transparent 55%),radial-gradient(ellipse at 100% 75%,#1d284b 0%,transparent 55%),#070e19',fontFamily:font}}>
   <style>{`@font-face{font-family:BeVietnam;src:url('${staticFile('fonts/BeVietnamPro-Regular.ttf')}');font-weight:400}@font-face{font-family:BeVietnam;src:url('${staticFile('fonts/BeVietnamPro-Bold.ttf')}');font-weight:700}@font-face{font-family:BeVietnam;src:url('${staticFile('fonts/BeVietnamPro-Black.ttf')}');font-weight:900}`}</style>
   <AbsoluteFill style={{backgroundImage:'linear-gradient(#83b6ca09 1px,transparent 1px),linear-gradient(90deg,#83b6ca09 1px,transparent 1px)',backgroundSize:'80px 80px'}}/>
-  <div style={{position:'absolute',left:76,right:76,top:92,display:'flex',alignItems:'center',justifyContent:'space-between',color:'#bdcee1'}}><span style={{fontSize:27,fontWeight:900,letterSpacing:3}}>GIA MINH</span><span style={{fontSize:21,border:'1px solid #ffffff22',padding:'12px 18px',borderRadius:25}}>{isRepo?'KHÁM PHÁ REPO':'TÓM TẮT TIN TỨC'}</span></div>
+  <div style={{position:'absolute',left:76,right:76,top:92,display:'flex',alignItems:'center',justifyContent:'space-between',color:'#bdcee1'}}><span style={{fontSize:27,fontWeight:900,letterSpacing:3}}>shipper Đa Cấp</span><span style={{fontSize:21,border:'1px solid #ffffff22',padding:'12px 18px',borderRadius:25}}>{isRepo?'KHÁM PHÁ REPO':'TÓM TẮT TIN TỨC'}</span></div>
   {scenes.map((s,i)=><Sequence key={i} from={s.from} durationInFrames={s.frames}><SceneCard scene={s} index={i} repo={repo} isRepo={isRepo}/></Sequence>)}
   <SfxTrack cues={cues}/>
   <div style={{position:'absolute',left:76,right:76,bottom:185,fontSize:21,color:'#9bb1c9',lineHeight:1.5}}>{sourceLabel}</div>
