@@ -46,6 +46,9 @@ jobs:
       SCENES_FILE: out/storyboard.json
       OUTPUT_STEM: video
       VIDEO_ENTRY: video.tsx
+      SCRIPT_PROVIDER: ${{ vars.SCRIPT_PROVIDER || 'auto' }}
+      GEMINI_CONFIGURED: ${{ secrets.GEMINI_API_KEY != '' }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.1-flash-lite' }}
       MAX_VIDEO_SECONDS: '120'
     steps:
       - uses: actions/checkout@v4
@@ -59,11 +62,13 @@ jobs:
       - name: Install content tools
         run: python -m pip install -r requirements-content.txt
       - name: Test content extraction and validation
-        run: python -m unittest -v test_content.py
+        run: python -m unittest -v test_content.py test_gemini.py
       - name: Install local CPU AI (no paid API)
-        if: inputs.reviewed_json == ''
+        if: inputs.reviewed_json == '' && (env.SCRIPT_PROVIDER == 'qwen' || (env.SCRIPT_PROVIDER == 'auto' && env.GEMINI_CONFIGURED != 'true'))
         run: python install_local_ai.py
       - name: Fetch article and write source-grounded storyboard
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python prepare_content.py
       - name: CIT Voice Studio pinned source
         if: inputs.mode != 'draft'

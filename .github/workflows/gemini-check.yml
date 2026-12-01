@@ -1,0 +1,60 @@
+name: 'Kiểm tra Gemini API'
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gemini-api-check
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install content tools
+        run: python -m pip install -r requirements-content.txt
+      - name: Test extraction and Gemini adapter without real API calls
+        run: python -m unittest -v test_content.py test_gemini.py
+      - name: Generate a test draft with Gemini
+        env:
+          SCRIPT_PROVIDER: gemini
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.1-flash-lite' }}
+          INPUT_TEXT: >-
+            Video Studio của Gia Minh nhận link bài báo công khai hoặc văn bản để tạo kịch bản tiếng Việt.
+            Người dùng đọc lại và chỉnh sửa lời đọc, tiêu đề, bảng và ý chính trước khi dựng video.
+            Kịch bản thường có 6 cảnh. Hệ thống kiểm tra số liệu có xuất hiện trong nguồn và bỏ bản sao cảnh giống hệt nhau.
+            Kiểm tra tự động chưa bảo đảm đúng mọi ý nghĩa, vì vậy người dùng vẫn cần xem lại nội dung.
+            CIT tạo giọng đọc Hải Đăng. Remotion dựng video dọc 1080 x 1920, 30 khung hình mỗi giây, kèm phụ đề tiếng Việt.
+            Tệp được lưu tạm trên GitHub trong khoảng 12 giờ rồi tự dọn; lịch dọn có thể trễ.
+            Trang web cho phép tải MP4, phụ đề, ảnh bìa và bộ ZIP. Công việc chạy trên GitHub, không phụ thuộc máy tính tại nhà.
+            Chỉ dùng nội dung có thể chia sẻ vì repo xử lý là công khai. Khóa API được lưu trong GitHub Actions Secrets.
+        run: python prepare_content.py
+      - name: Record provider and timing
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path('out/content-metrics.json')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write('## Kiểm tra Gemini\n\n')
+              f.write('```json\n' + p.read_text() + '\n```\n' if p.exists() else 'Chưa tạo được bản nháp. Xem lỗi ở bước Generate a test draft with Gemini.\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: phase2-gemini-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            out/storyboard.json
+            out/script.txt
+            out/sources.json
+            out/content-metrics.json
+          retention-days: 1
