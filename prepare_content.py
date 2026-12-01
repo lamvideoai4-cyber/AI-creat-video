@@ -241,7 +241,7 @@ Không thêm câu 'theo nguồn' lặp lại ở mọi cảnh. Không sao chép 
         "text": {"type": "string", "maxLength": 240}, "bullets": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
         "rows": {"type": "array", "maxItems": 4, "items": {"type": "object", "properties": {
             "label": {"type": "string"}, "value": {"type": "string"}}, "required": ["label", "value"]}},
-        "source_refs": {"type": "array", "items": {"type": "string"}}},
+        "source_refs": {"type": "array", "minItems": 1, "items": {"type": "string", "enum": [ref for source in sources for ref in source["paragraphs"]]}}},
         "required": ["title", "label", "text", "bullets", "rows", "source_refs"]}}}, "required": ["scenes"]}
     (OUT / "schema.json").write_text(json.dumps(schema))
     if provider == "gemini":
