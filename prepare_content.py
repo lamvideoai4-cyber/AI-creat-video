@@ -119,9 +119,9 @@ def fetch_source(url, source_id):
 
 TEMPLATES = {
     "article": {"name": "Tóm tắt bài viết", "roles": ["hook", "facts", "context", "meaning", "conditions", "outro"],
-                "outline": "6 cảnh: mở đầu thu hút về sự kiện; dữ kiện chính; bối cảnh; ý nghĩa; điều kiện hoặc lưu ý; kết và mời theo dõi Gia Minh."},
+                "outline": "6 cảnh: mở đầu thu hút về sự kiện; dữ kiện chính; bối cảnh; ý nghĩa; điều kiện hoặc lưu ý; kết và mời theo dõi shipper Đa Cấp."},
     "repo": {"name": "Giới thiệu repo GitHub", "roles": ["hook", "pain", "intro", "usage", "features", "applications", "outro"],
-             "outline": "7 cảnh: câu hỏi mở đầu; vấn đề thực tế; giới thiệu repo; các bước dùng theo README; tính năng nổi bật; ứng dụng vào công việc và giới hạn; hỏi người xem muốn áp dụng vào việc gì và mời theo dõi Gia Minh. Không hứa đã chạy thử repo. Không tự bịa lệnh cài đặt, nền tảng hay giấy phép."},
+             "outline": "7 cảnh: câu hỏi mở đầu; vấn đề thực tế; giới thiệu repo; các bước dùng theo README; tính năng nổi bật; ứng dụng vào công việc và giới hạn; hỏi người xem muốn áp dụng vào việc gì và mời theo dõi shipper Đa Cấp. Không hứa đã chạy thử repo. Không tự bịa lệnh cài đặt, nền tảng hay giấy phép."},
 }
 
 
