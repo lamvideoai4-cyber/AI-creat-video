@@ -3,7 +3,7 @@ import gzip
 import unittest
 from unittest.mock import patch
 
-from prepare_content import extract_html, validate_story, validate_url, deduplicate_generated_story
+from prepare_content import extract_html, validate_story, validate_url, deduplicate_generated_story, generate_validated
 
 
 class ContentTests(unittest.TestCase):
@@ -50,10 +50,41 @@ class ContentTests(unittest.TestCase):
         bad['scenes'][0]['rows'] = [{'label': 'Vùng I', 'value': '7.000.000'}]
         with self.assertRaises(ValueError):
             validate_story(bad, [source])
+
         bad = copy.deepcopy(story)
         bad['scenes'][0]['source_refs'] = ['S1:P999']
         with self.assertRaises(ValueError):
             validate_story(bad, [source])
+
+    def test_gemini_rewrites_overlong_draft_and_counts_all_usage(self):
+        source = extract_html(self.html, 'https://example.com', 'S1')
+        def draft(words):
+            return {'scenes': [{'title': 'Thông tin', 'label': 'TÓM TẮT',
+                'text': letter + ' ' + 'nội dung ' * words,
+                'source_refs': ['S1:P1'], 'rows': [], 'bullets': []}
+                for letter in 'abcdef']}
+        with patch('prepare_content.generate', side_effect=[
+                (draft(31), 4.0, 'gemini-test', {'totalTokenCount': 100}),
+                (draft(20), 3.0, 'gemini-test', {'totalTokenCount': 80})]) as generate:
+            story, seconds, model, usage, removed, rewrites = generate_validated([source], 'gemini')
+        self.assertEqual(generate.call_count, 2)
+        self.assertIn('378', generate.call_args_list[1].args[2])
+        self.assertEqual(seconds, 7)
+        self.assertEqual(usage['totalTokenCount'], 180)
+        self.assertEqual(rewrites, 1)
+        validate_story(story, [source])
+
+    def test_gemini_invalid_rewrite_still_fails_and_api_errors_are_not_replayed(self):
+        source = extract_html(self.html, 'https://example.com', 'S1')
+        bad = {'scenes': []}
+        with patch('prepare_content.generate', return_value=(bad, 1, 'gemini-test', {})) as generate:
+            with self.assertRaises(ValueError):
+                generate_validated([source], 'gemini')
+            self.assertEqual(generate.call_count, 2)
+        with patch('prepare_content.generate', side_effect=RuntimeError('quota')) as generate:
+            with self.assertRaises(RuntimeError):
+                generate_validated([source], 'gemini')
+            self.assertEqual(generate.call_count, 1)
 
 
 if __name__ == '__main__':
