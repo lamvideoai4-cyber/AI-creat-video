@@ -89,3 +89,10 @@ kiểm tra nội dung tin quy định/lương.
 [Trang kết quả / tải artifact](https://github.com/lamvideoai4-cyber/AI-creat-video/actions/runs/46500030929).
 Sau khi artifact hết hạn, có thể chạy lại workflow để tạo bản mới. Giai đoạn 2 giữ form nhập URL trong GitHub Actions; giai đoạn 3 thêm giao diện web riêng.
 
+
+
+### Ảnh minh họa từ nguồn
+
+Video tự lấy tối đa 4 ảnh JPEG/PNG/WebP từ phần thân bài hoặc README của repo, không gọi thêm API tạo ảnh. Ảnh được kiểm tra kích thước, dung lượng và địa chỉ công khai, rồi lưu thành JPEG cục bộ trước khi dựng. Mỗi cảnh chỉ nhận ảnh thuộc nguồn đã trích dẫn; bước chọn ảnh dựa trên từ khóa chú thích, không phân tích nội dung ảnh bằng AI. Cảnh có bảng giữ bố cục bảng.
+
+Nguồn không có ảnh, ảnh quá nhỏ, bị chặn hoặc tải lỗi sẽ dùng bố cục chữ. Ảnh đã chọn nằm trong thư mục `images` của kết quả GitHub Actions, cùng thông tin nguồn trong storyboard.

@@ -69,13 +69,14 @@ jobs:
       - name: Install content tools
         run: python -m pip install -r requirements-content.txt
       - name: Test content extraction and validation
-        run: python -m unittest -v test_content.py test_gemini.py
+        run: python -m unittest -v test_content.py test_gemini.py test_source_images.py
       - name: Install local CPU AI (no paid API)
         if: inputs.reviewed_json == '' && (env.SCRIPT_PROVIDER == 'qwen' || (env.SCRIPT_PROVIDER == 'auto' && env.GEMINI_CONFIGURED != 'true'))
         run: python install_local_ai.py
       - name: Fetch article and write source-grounded storyboard
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_CONTENT_TOKEN: ${{ github.token }}
         run: python prepare_content.py
       - name: CIT Voice Studio pinned source
         if: inputs.mode != 'draft'
@@ -128,6 +129,7 @@ jobs:
           name: phase2-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             out/video.mp4
+            out/images/
             out/video.srt
             out/thumbnail.png
             out/storyboard.json

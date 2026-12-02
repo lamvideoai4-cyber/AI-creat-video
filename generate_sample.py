@@ -3,7 +3,9 @@ import base64
 import json
 import math
 import os
+import re
 import subprocess
+import shutil
 import time
 import urllib.request
 from pathlib import Path
@@ -57,6 +59,19 @@ def main():
     metrics = json.loads((OUT / "content-metrics.json").read_text()) if (OUT / "content-metrics.json").exists() else {}
     metrics.update({"voice": VOICE, "model": expected, "fps": FPS,
                "startup_wait_seconds": round(time.monotonic() - start, 2), "scenes": []})
+    # Only copy files prepared locally; never interpret a storyboard path as an arbitrary file.
+    for scene in scenes:
+        image = scene.get('image')
+        if not isinstance(image, dict):
+            scene.pop('image', None)
+            continue
+        name = Path(str(image.get('path', ''))).name
+        source = OUT / 'images' / name
+        if not re.fullmatch(r'source-\d+\.jpg', name) or not source.is_file() or source.is_symlink():
+            scene.pop('image', None)
+            continue
+        shutil.copyfile(source, PUBLIC / name)
+        scene['image'] = {**image, 'path': 'phase1/' + name}
     for i, scene in enumerate(scenes):
         then = time.monotonic()
         body = json.dumps({"text": scene["text"], "voice_id": VOICE, "speed": 1.05,
