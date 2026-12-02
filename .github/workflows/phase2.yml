@@ -65,6 +65,7 @@ jobs:
       - name: Fetch article and write source-grounded storyboard
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GITHUB_CONTENT_TOKEN: ${{ github.token }}
         run: python prepare_content.py
       - name: CIT Voice Studio pinned source
         if: inputs.mode != 'draft'
