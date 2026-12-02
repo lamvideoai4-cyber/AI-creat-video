@@ -26,16 +26,15 @@ jobs:
         env:
           SCRIPT_PROVIDER: gemini
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.1-flash-lite' }}
+          GEMINI_MODEL: gemini-robotics-er-2-preview
           INPUT_TEXT: >-
-            Video Studio của Gia Minh nhận link bài báo công khai hoặc văn bản để tạo kịch bản tiếng Việt.
-            Người dùng đọc lại và chỉnh sửa lời đọc, tiêu đề, bảng và ý chính trước khi dựng video.
-            Kịch bản thường có 6 cảnh. Hệ thống kiểm tra số liệu có xuất hiện trong nguồn và bỏ bản sao cảnh giống hệt nhau.
-            Kiểm tra tự động chưa bảo đảm đúng mọi ý nghĩa, vì vậy người dùng vẫn cần xem lại nội dung.
-            CIT tạo giọng đọc Hải Đăng. Remotion dựng video dọc 1080 x 1920, 30 khung hình mỗi giây, kèm phụ đề tiếng Việt.
-            Tệp được lưu tạm trên GitHub trong khoảng 12 giờ rồi tự dọn; lịch dọn có thể trễ.
-            Trang web cho phép tải MP4, phụ đề, ảnh bìa và bộ ZIP. Công việc chạy trên GitHub, không phụ thuộc máy tính tại nhà.
-            Chỉ dùng nội dung có thể chia sẻ vì repo xử lý là công khai. Khóa API được lưu trong GitHub Actions Secrets.
+            Autoclip là công cụ mã nguồn mở giúp chuyển video dài thành các video ngắn.
+            Người dùng có thể cung cấp đường dẫn video hoặc tải lên tệp video.
+            Công cụ phân tích nội dung, tìm các đoạn nổi bật và hỗ trợ tạo phụ đề.
+            Người dùng cần kiểm tra lại đoạn cắt và phụ đề trước khi xuất bản.
+            Công cụ hỗ trợ tự động căn khung theo người nói, phục vụ việc chuyển nội dung sang video dọc.
+            Ứng dụng thực tế gồm tái sử dụng nội dung podcast, phỏng vấn, bài giảng và bản ghi livestream.
+            Chất lượng kết quả phụ thuộc video đầu vào và cấu hình xử lý.
         run: python prepare_content.py
       - name: Record provider and timing
         if: always()
