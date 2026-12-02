@@ -55,7 +55,7 @@ jobs:
       VIDEO_ENTRY: video.tsx
       SCRIPT_PROVIDER: ${{ vars.SCRIPT_PROVIDER || 'auto' }}
       GEMINI_CONFIGURED: ${{ secrets.GEMINI_API_KEY != '' }}
-      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.1-flash-lite' }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-robotics-er-2-preview' }}
       MAX_VIDEO_SECONDS: '120'
     steps:
       - uses: actions/checkout@v4
