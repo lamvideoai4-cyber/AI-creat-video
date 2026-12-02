@@ -84,8 +84,11 @@ def fetch_source(url, source_id):
     path = parts.path.strip('/').split('/')
     if parts.hostname in ('github.com', 'www.github.com') and len(path) == 2 and all(re.fullmatch(r'[A-Za-z0-9_.-]+', p) for p in path):
         api = 'https://api.github.com/repos/' + '/'.join(path) + '/readme'
-        req = urllib.request.Request(api, headers={'User-Agent': 'GiaMinhVideo/0.2',
-                                                   'Accept': 'application/vnd.github+json'})
+        headers = {'User-Agent': 'VideoStudio/1.0', 'Accept': 'application/vnd.github+json'}
+        token = os.environ.get('GITHUB_CONTENT_TOKEN', '').strip()
+        if token:
+            headers['Authorization'] = 'Bearer ' + token
+        req = urllib.request.Request(api, headers=headers)
         with urllib.request.urlopen(req, timeout=45) as response:
             readme = json.loads(response.read(MAX_BYTES * 2 + 1))
             raw = base64.b64decode(readme["content"], validate=False)
@@ -97,7 +100,7 @@ def fetch_source(url, source_id):
         if not paragraphs:
             raise ValueError('README không có đủ nội dung')
         metadata_url = 'https://api.github.com/repos/' + '/'.join(path)
-        request = urllib.request.Request(metadata_url, headers={'User-Agent': 'GiaMinhVideo/0.3', 'Accept': 'application/vnd.github+json'})
+        request = urllib.request.Request(metadata_url, headers=headers)
         with urllib.request.urlopen(request, timeout=45) as response:
             meta = json.loads(response.read(MAX_BYTES + 1))
         repo = {'name': meta['name'], 'owner': meta['owner']['login'], 'full_name': meta['full_name'],
