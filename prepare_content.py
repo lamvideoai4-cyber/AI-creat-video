@@ -1,4 +1,5 @@
 """URL/text -> source-grounded Vietnamese storyboard, using a local CPU model."""
+import base64
 import hashlib
 import gzip
 import io
@@ -17,6 +18,7 @@ from pathlib import Path
 
 from gemini_content import generate_gemini, resolve_provider
 from bs4 import BeautifulSoup
+from source_images import html_images, markdown_images, attach_images
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "out"
@@ -59,6 +61,7 @@ def extract_html(raw, url, source_id):
         raise ValueError("Không tìm thấy phần thân bài. Hãy dán văn bản thay thế.")
     for element in body.select('script, style, nav, footer, aside, .box-related, .related-news, .eva-cont-art__cap-img, .img_chu_thich_0407'):
         element.decompose()
+    images = html_images(soup, body, url)
     paragraphs = []
     for tag in body.find_all(["h2", "h3", "p", "tr", "li"]):
         text = re.sub(r"\s+", " ", tag.get_text(" ", strip=True)).strip()
@@ -69,7 +72,7 @@ def extract_html(raw, url, source_id):
             paragraphs.append(text)
     if sum(map(len, paragraphs)) < 180:
         raise ValueError("Bài quá ngắn hoặc bị chặn; chưa tạo video từ nội dung thiếu")
-    return {"id": source_id, "url": url, "title": title, "published": published,
+    return {"id": source_id, "url": url, "title": title, "published": published, "images": images,
             "host": urllib.parse.urlsplit(url).hostname,
             "sha256": hashlib.sha256(raw).hexdigest(),
             "paragraphs": {f"{source_id}:P{i+1}": text for i, text in enumerate(paragraphs)}}
@@ -82,9 +85,10 @@ def fetch_source(url, source_id):
     if parts.hostname in ('github.com', 'www.github.com') and len(path) == 2 and all(re.fullmatch(r'[A-Za-z0-9_.-]+', p) for p in path):
         api = 'https://api.github.com/repos/' + '/'.join(path) + '/readme'
         req = urllib.request.Request(api, headers={'User-Agent': 'GiaMinhVideo/0.2',
-                                                   'Accept': 'application/vnd.github.raw+json'})
+                                                   'Accept': 'application/vnd.github+json'})
         with urllib.request.urlopen(req, timeout=45) as response:
-            raw = response.read(MAX_BYTES + 1)
+            readme = json.loads(response.read(MAX_BYTES * 2 + 1))
+            raw = base64.b64decode(readme["content"], validate=False)
         if len(raw) > MAX_BYTES:
             raise ValueError('README quá lớn')
         markdown = raw.decode('utf-8')
@@ -101,7 +105,7 @@ def fetch_source(url, source_id):
                 'language': meta.get('language') or '', 'license': (meta.get('license') or {}).get('spdx_id') or 'Chưa khai báo',
                 'archived': bool(meta.get('archived')), 'url': url}
         paragraphs.insert(0, 'Thông tin GitHub tại thời điểm đọc: ' + json.dumps(repo, ensure_ascii=False))
-        return {'repo': repo, 'id': source_id, 'url': url, 'title': '/'.join(path), 'host': 'github.com',
+        return {'images': markdown_images(markdown, readme.get('download_url') or url + '/'), 'repo': repo, 'id': source_id, 'url': url, 'title': '/'.join(path), 'host': 'github.com',
                 'published': '', 'sha256': hashlib.sha256(raw).hexdigest(),
                 'paragraphs': {f'{source_id}:P{i+1}': p for i,p in enumerate(paragraphs)}}
     opener = urllib.request.build_opener(PublicRedirects())
@@ -324,6 +328,7 @@ def main():
     template = TEMPLATES[template_id]
     for i, scene in enumerate(story["scenes"]):
         scene["kind"] = template["roles"][min(i, len(template["roles"])-1)]
+    image_metrics = attach_images(story, sources, OUT)
     story["videoTemplate"] = template_id
     story["repo"] = sources[0].get("repo") if template_id == "repo" else None
     story["sourceLabel"] = "Nguồn: " + " · ".join(s["host"].removeprefix("www.") for s in sources)
@@ -335,7 +340,7 @@ def main():
     (OUT / "script.txt").write_text("\n\n".join(f"{i+1}. {s['title']}\n{s['text']}" for i, s in enumerate(story["scenes"])))
     (OUT / "content-metrics.json").write_text(json.dumps({"input_kind": "url" if url else "text",
         "video_template": template_id, "template_name": template["name"], "script_mode": mode, "duplicates_removed": duplicates_removed, "validation_rewrites": rewrites, "llm_seconds": elapsed, "llm_model": model, "llm_usage": usage,
-        "source_count": len(sources), "script_words": sum(len(s["text"].split()) for s in story["scenes"]),
+        "source_images": image_metrics, "source_count": len(sources), "script_words": sum(len(s["text"].split()) for s in story["scenes"]),
         "validation": "schema, length, numeric presence and source references; semantic review still needed"}, ensure_ascii=False, indent=2))
     print((OUT / "script.txt").read_text())
 

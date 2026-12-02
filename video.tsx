@@ -1,10 +1,11 @@
 import React from 'react';
-import {AbsoluteFill, Audio, Composition, Sequence, interpolate, registerRoot,
+import {AbsoluteFill, Audio, Img, Composition, Sequence, interpolate, registerRoot,
   spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {SfxTrack, SfxCue} from '../sfx/SfxTrack';
 
 type Cue={start:number;end:number;text:string};
-type Scene={title:string;label:string;text:string;kind?:string;from:number;frames:number;audio:string;cues:Cue[];bullets?:string[];rows?:{label:string;value:string}[]};
+type SourceImage={path:string;url:string;sourceId:string;sourceUrl:string;caption:string};
+type Scene={image?:SourceImage;title:string;label:string;text:string;kind?:string;from:number;frames:number;audio:string;cues:Cue[];bullets?:string[];rows?:{label:string;value:string}[]};
 type Repo={full_name:string;description:string;stars:number;language:string;license:string;archived:boolean;url:string};
 type Props={scenes:Scene[];durationInFrames:number;sourceLabel:string;sourceTitle?:string;videoTemplate?:string;repo?:Repo|null};
 const font='BeVietnam, sans-serif';
@@ -16,6 +17,8 @@ const Icon:React.FC<{kind:string;color:string}>=({kind,color})=><svg width="100"
 
 const SceneCard:React.FC<{scene:Scene;index:number;repo:Repo|null;isRepo:boolean}>=({scene,index,repo,isRepo})=>{
  const frame=useCurrentFrame(),{fps}=useVideoConfig();
+ const [imageFailed,setImageFailed]=React.useState(false);
+ const illustration=scene.image&&!imageFailed&&!scene.rows?.length?scene.image:null;
  const enter=spring({frame,fps,config:{damping:21,stiffness:90}}),accent=palette[index%palette.length];
  const kind=scene.kind||'facts',outro=kind==='outro',hook=kind==='hook';
  const points=scene.bullets?.length?scene.bullets:[scene.title];
@@ -26,7 +29,17 @@ const SceneCard:React.FC<{scene:Scene;index:number;repo:Repo|null;isRepo:boolean
   <div style={{fontSize:24,fontWeight:700,letterSpacing:3,color:accent}}>{roleNames[kind]||scene.label}</div>
   <h1 style={{margin:'30px 0 0',fontSize:hook?78:64,lineHeight:1.24,fontWeight:900,opacity:enter,transform:`translateY(${(1-enter)*30}px)`}}>{scene.title}</h1>
   <div style={{position:'absolute',left:76,right:76,top:585,bottom:570,display:'flex',flexDirection:'column',justifyContent:'center',gap:22}}>
-   {isRepo&&repo&&(hook||kind==='intro')?<div style={{...shell,padding:'34px 38px',borderColor:`${accent}70`,opacity:enter,transform:`scale(${.94+.06*enter})`}}>
+   {illustration?<>
+    <div style={{borderRadius:30,border:'1px solid #ffffff24',background:'#101f31',overflow:'hidden',flexShrink:0}}>
+     <div style={{height:370,position:'relative',overflow:'hidden',background:'#091323'}}>
+      <Img src={staticFile(illustration.path)} onError={()=>setImageFailed(true)} style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',filter:'blur(24px)',opacity:.24}}/>
+      <Img src={staticFile(illustration.path)} onError={()=>setImageFailed(true)} style={{position:'relative',width:'100%',height:'100%',objectFit:'contain',transform:`scale(${interpolate(frame,[0,Math.max(1,scene.frames-1)],[1,1.035],{extrapolateRight:'clamp'})})`}}/>
+     </div>
+     <div style={{padding:'12px 22px',fontSize:19,color:'#a9bdd1'}}>Ảnh từ nguồn · {isRepo&&repo?repo.full_name:'Bài viết gốc'}</div>
+    </div>
+    {points.slice(0,outro?1:2).map((p,i)=><div key={i} style={{...shell,padding:'18px 24px',fontSize:28,lineHeight:1.4,color:i===0?accent:'#d0dced',opacity:reveal(i)}}>{p}</div>)}
+    {outro&&<div style={{textAlign:'center',fontSize:25,color:'#a4b9cf'}}>Theo dõi shipper Đa Cấp để khám phá mỗi ngày</div>}
+   </>:isRepo&&repo&&(hook||kind==='intro')?<div style={{...shell,padding:'34px 38px',borderColor:`${accent}70`,opacity:enter,transform:`scale(${.94+.06*enter})`}}>
     <div style={{display:'flex',gap:20,alignItems:'center',marginBottom:22}}><Icon kind="repo" color={accent}/><div style={{fontSize:23,color:'#a8bdd4'}}>github.com<br/><strong style={{fontSize:35,color:'#f3f7ff',wordBreak:'break-word'}}>{repo.full_name}</strong></div></div>
     <div style={{fontSize:29,lineHeight:1.55,color:'#cbd8e7'}}>{points[0]}</div>
     <div style={{display:'flex',gap:14,flexWrap:'wrap',marginTop:28}}>{[`★ ${repo.stars.toLocaleString('en-US')}`,repo.language,repo.license].filter(Boolean).map(t=><span key={t} style={{fontSize:23,borderRadius:12,padding:'10px 15px',background:'#ffffff0d',color:accent}}>{t}</span>)}</div>
