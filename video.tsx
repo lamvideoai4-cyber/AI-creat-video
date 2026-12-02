@@ -1,4 +1,5 @@
 import React from 'react';
+import {flushSync} from 'react-dom';
 import {AbsoluteFill, Audio, Img, Composition, Sequence, interpolate, registerRoot,
   spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {SfxTrack, SfxCue} from '../sfx/SfxTrack';
@@ -32,8 +33,8 @@ const SceneCard:React.FC<{scene:Scene;index:number;repo:Repo|null;isRepo:boolean
    {illustration?<>
     <div style={{borderRadius:30,border:'1px solid #ffffff24',background:'#101f31',overflow:'hidden',flexShrink:0}}>
      <div style={{height:370,position:'relative',overflow:'hidden',background:'#091323'}}>
-      <Img src={staticFile(illustration.path)} onError={()=>setImageFailed(true)} style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',filter:'blur(24px)',opacity:.24}}/>
-      <Img src={staticFile(illustration.path)} onError={()=>setImageFailed(true)} style={{position:'relative',width:'100%',height:'100%',objectFit:'contain',transform:`scale(${interpolate(frame,[0,Math.max(1,scene.frames-1)],[1,1.035],{extrapolateRight:'clamp'})})`}}/>
+      <Img src={staticFile(illustration.path)} maxRetries={0} onError={()=>flushSync(()=>setImageFailed(true))} style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',filter:'blur(24px)',opacity:.24}}/>
+      <Img src={staticFile(illustration.path)} maxRetries={0} onError={()=>flushSync(()=>setImageFailed(true))} style={{position:'relative',width:'100%',height:'100%',objectFit:'contain',transform:`scale(${interpolate(frame,[0,Math.max(1,scene.frames-1)],[1,1.035],{extrapolateRight:'clamp'})})`}}/>
      </div>
      <div style={{padding:'12px 22px',fontSize:19,color:'#a9bdd1'}}>Ảnh từ nguồn · {isRepo&&repo?repo.full_name:'Bài viết gốc'}</div>
     </div>
